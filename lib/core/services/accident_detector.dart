@@ -19,6 +19,8 @@ class AccidentDetectorService {
 
   bool isMonitoring = false;
 
+  Position? lastKnownPosition;
+
   bool get monitoring => isMonitoring;
 
   void startMonitoring() {
@@ -39,7 +41,7 @@ class AccidentDetectorService {
   }
 
   void onAccelerometerEvent(UserAccelerometerEvent event) {
-    final mag = sqrt(event.x * event.x + event.y * event.y + event.z * event.z,);
+    final mag = sqrt(event.x * event.x + event.y * event.y + event.z * event.z);
 
     if (mag > accelThreshold) {
       lastAccelSpike = DateTime.now();
@@ -47,7 +49,7 @@ class AccidentDetectorService {
   }
 
   void onGyroscopeEvent(GyroscopeEvent event) {
-    final mag = sqrt(event.x * event.x + event.y * event.y + event.z * event.z,);
+    final mag = sqrt(event.x * event.x + event.y * event.y + event.z * event.z);
     if (lastAccelSpike == null) return;
     final now = DateTime.now();
     final gap = now.difference(lastAccelSpike!).inMilliseconds;
@@ -84,19 +86,24 @@ class AccidentDetectorService {
     try {
       LocationPermission permission = await Geolocator.checkPermission();
 
-      if (permission == LocationPermission.denied) {permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
       }
 
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-        return null;
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        return lastKnownPosition;
       }
 
-      return await Geolocator.getCurrentPosition(
+      final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
         timeLimit: const Duration(seconds: 10),
       );
+
+      lastKnownPosition = position;
+      return position;
     } catch (e) {
-      return null;
+      return lastKnownPosition ?? await Geolocator.getLastKnownPosition();
     }
   }
 }

@@ -13,8 +13,19 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int currentIdx = 0;
+  bool isMonitoring = false;
 
   final AccidentDetectorService detector = AccidentDetectorService();
+
+  void start() {
+    detector.startMonitoring();
+    setState(() => isMonitoring = true);
+  }
+
+  void stop() {
+    detector.stopMonitoring();
+    setState(() => isMonitoring = false);
+  }
 
   @override
   void dispose() {
@@ -36,8 +47,18 @@ class _MainScreenState extends State<MainScreen> {
         ),
         centerTitle: true,
       ),
-      body: currentIdx == 0 ? HomeScreen(detector: detector) : HistoryScreen(),
-
+      body: IndexedStack(
+        index: currentIdx,
+        children: [
+          HomeScreen(
+            detector: detector,
+            isMonitoring: isMonitoring,
+            onStart: start,
+            onStop: stop,
+          ),
+          HistoryScreen(),
+        ],
+      ),
       bottomNavigationBar: BottomNavigationBar(
         backgroundColor: Colors.white,
         currentIndex: currentIdx,
@@ -46,7 +67,7 @@ class _MainScreenState extends State<MainScreen> {
             currentIdx = idx;
           });
         },
-        items:  [
+        items: [
           BottomNavigationBarItem(
             icon: Icon(Icons.home),
             label: "Home",
